@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serienpost – Hilfe</title>
+<style>
+  body { font-family: "Segoe UI", system-ui, sans-serif; max-width: 760px; margin: 0 auto; padding: 24px; line-height: 1.55; color: #1f2933; }
+  h1 { color: #0f766e; } h2 { margin-top: 32px; border-bottom: 1px solid #dde2e6; padding-bottom: 4px; }
+  code { background: #f1f3f5; padding: 1px 4px; border-radius: 3px; }
+  table { border-collapse: collapse; } td, th { border: 1px solid #dde2e6; padding: 4px 8px; text-align: left; }
+  .note { background: #f0fdfa; border-left: 4px solid #0f766e; padding: 8px 12px; }
+</style>
+</head>
+<body>
+<h1>Serienpost – Hilfe</h1>
+<p>Serienpost verschickt personalisierte E-Mails an eine Empfängerliste direkt aus Outlook: klassisches Outlook für Windows, neues Outlook, Outlook im Web und Outlook für Mac. Versendet wird über dein Microsoft-365- oder Outlook.com-Postfach.</p>
+
+<h2>So benutzt du es</h2>
+<ol>
+  <li><b>Empfänger</b>: Excel (.xlsx) oder CSV laden, Outlook-Kontakte holen oder eine Tabelle einfügen. Die erste Zeile enthält die Spaltennamen. Ordne die Spalte mit der E-Mail-Adresse zu, optional auch Anzeigename, CC, BCC und Anhänge. Mit Filtern und Häkchen bestimmst du, wer die Mail bekommt.</li>
+  <li><b>Nachricht</b>: Betreff und Text schreiben und Platzhalter per Klick einfügen. Alternativ schreibst du die Mail in einem normalen Outlook-Fenster, öffnest dort Serienpost und klickst „Aus geöffneter Mail übernehmen“. Bilder und Anhänge werden mit übernommen.</li>
+  <li><b>Optionen</b>: Format, Wichtigkeit, Lesebestätigung, CC/BCC für alle, Antwortadresse, Absender, Pause zwischen den Mails, zeitversetzter Start oder nur Entwürfe erzeugen.</li>
+  <li><b>Senden</b>: Vorschau für jeden Empfänger durchblättern, „Prüfen“, Testmail an dich selbst, dann starten. Den Versand kannst du pausieren oder abbrechen.</li>
+  <li><b>Protokoll</b>: Status pro Empfänger, Export als CSV, fehlgeschlagene Mails erneut senden.</li>
+</ol>
+
+<h2>Platzhalter</h2>
+<table>
+  <tr><th>Schreibweise</th><th>Ergebnis</th></tr>
+  <tr><td><code>{{Vorname}}</code></td><td>Wert der Spalte „Vorname“ (Groß-/Kleinschreibung egal)</td></tr>
+  <tr><td><code>{{Firma|Ihr Unternehmen}}</code></td><td>Ersatztext, wenn die Zelle leer ist</td></tr>
+  <tr><td><code>{{#wenn Firma}}bei {{Firma}}{{/wenn}}</code></td><td>Text erscheint nur, wenn die Spalte gefüllt ist</td></tr>
+  <tr><td><code>{{#wenn Anrede = Herr}}Sehr geehrter{{sonst}}Sehr geehrte{{/wenn}}</code></td><td>Bedingung mit Alternative, auch <code>!=</code></td></tr>
+  <tr><td><code>{{Datum}}</code> / <code>{{Nr}}</code></td><td>heutiges Datum / laufende Nummer der Zeile</td></tr>
+</table>
+<p>Platzhalter funktionieren im Betreff, im Text und in der Anhänge-Spalte, zum Beispiel <code>Rechnung_{{Kundennummer}}.pdf</code>.</p>
+
+<h2>Anhänge pro Empfänger</h2>
+<p>Die Anhänge-Spalte enthält einen oder mehrere Dateinamen, getrennt mit <code>;</code>. Unter „Nachricht → Anhänge pro Empfänger“ wählst du die passenden Dateien oder gleich den ganzen Ordner. Fehlt eine Datei, wird der Empfänger übersprungen oder ohne diese Datei beliefert, je nach Einstellung. Große Dateien (über 3 MB) werden automatisch stückweise hochgeladen.</p>
+
+<h2>Grenzen von Exchange Online</h2>
+<ul>
+  <li>etwa 30 Nachrichten pro Minute, deshalb Standardpause 3 Sekunden</li>
+  <li>höchstens 10.000 Empfänger pro Tag</li>
+  <li>geplante Mails liegen auf dem Server und gehen auch raus, wenn Outlook zu ist</li>
+</ul>
+
+<h2>Einrichtung (einmalig, für Admins)</h2>
+<h3>1. Dateien bereitstellen</h3>
+<p>Das Add-in ist eine Webseite und muss über HTTPS erreichbar sein, zum Beispiel über GitHub Pages, Azure Static Web Apps oder deinen eigenen Webspace.</p>
+<pre><code>npm install
+BASE_URL=https://deine-domain.de/serienpost npm run build</code></pre>
+<p>Den Inhalt des Ordners <code>dist/</code> unter dieser Adresse hochladen. Die Datei <code>dist/manifest.xml</code> enthält dann die richtigen Adressen.</p>
+
+<h3>2. App in Microsoft Entra registrieren</h3>
+<ol>
+  <li><a href="https://entra.microsoft.com" target="_blank">entra.microsoft.com</a> → Anwendungen → App-Registrierungen → Neue Registrierung. Name: Serienpost.</li>
+  <li>Kontotypen: „Konten in einem beliebigen Organisationsverzeichnis und persönliche Microsoft-Konten“, wenn auch Outlook.com-Postfächer genutzt werden sollen, sonst nur deine Organisation.</li>
+  <li>Plattform hinzufügen → <b>Single-Page-Anwendung</b> mit den Umleitungs-URIs<br>
+    <code>brk-multihub://deine-domain.de</code> (nur die Domain, ohne Pfad)<br>
+    <code>https://deine-domain.de/serienpost/taskpane.html</code></li>
+  <li>API-Berechtigungen → Microsoft Graph → Delegiert: <code>User.Read</code>, <code>Mail.Send</code>, <code>Mail.ReadWrite</code>, <code>Contacts.Read</code>. Optional „Administratorzustimmung erteilen“, damit Nutzer nicht einzeln gefragt werden.</li>
+  <li>Die <b>Anwendungs-ID (Client-ID)</b> kopieren und in Serienpost unter ⚙ eintragen.</li>
+</ol>
+
+<h3>3. Add-in in Outlook installieren</h3>
+<ul>
+  <li><b>Für dich allein</b>: <a href="https://aka.ms/olksideload" target="_blank">aka.ms/olksideload</a> öffnen → „Meine Add-Ins“ → „Benutzerdefiniertes Add-In hinzufügen“ → „Aus Datei hinzufügen“ → <code>manifest.xml</code>.</li>
+  <li><b>Für die ganze Firma</b>: Microsoft 365 Admin Center → Einstellungen → Integrierte Apps → „Benutzerdefinierte Apps hochladen“ → <code>manifest.xml</code>.</li>
+</ul>
+<p>Danach erscheint „Serienpost“ im Menüband beim Lesen und beim Schreiben einer Mail. Im neuen Outlook und im Web steckt es unter „Apps“.</p>
+
+<p class="note">Das klassische Outlook braucht eine aktuelle Microsoft-365-Version, damit die Anmeldung im Add-in (Nested App Authentication) funktioniert. Outlook 2016 und 2019 werden nicht unterstützt. Reine POP/IMAP-Konten ohne Microsoft-Konto werden nicht unterstützt.</p>
+</body>
+</html>

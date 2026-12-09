@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Serienpost</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <link rel="stylesheet" href="taskpane.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><img src="assets/icon-32.png" alt="" width="20" height="20"> Serienpost</div>
+    <div class="account" id="account">Nicht angemeldet</div>
+    <button class="icon" id="btnSettings" title="Einstellungen" aria-label="Einstellungen">⚙</button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="recipients" class="active">Empfänger</button>
+    <button role="tab" data-tab="message">Nachricht</button>
+    <button role="tab" data-tab="options">Optionen</button>
+    <button role="tab" data-tab="send">Senden</button>
+    <button role="tab" data-tab="log">Protokoll</button>
+  </nav>
+
+  <main>
+    <!-- 1 Empfänger -->
+    <section id="tab-recipients" class="tab active">
+      <div class="card">
+        <h3>Empfängerliste laden</h3>
+        <div class="row wrap">
+          <label class="btn primary file">Excel / CSV wählen
+            <input type="file" id="fileList" accept=".xlsx,.csv,.txt,.tsv" hidden>
+          </label>
+          <button class="btn" id="btnContacts">Outlook-Kontakte</button>
+          <button class="btn ghost" id="btnPaste">Einfügen</button>
+        </div>
+        <div id="sheetPicker" class="row hidden">
+          <label>Tabellenblatt <select id="selSheet"></select></label>
+        </div>
+        <textarea id="pasteArea" class="hidden" rows="5" placeholder="Tabelle aus Excel hier einfügen (erste Zeile = Spaltennamen), dann „Übernehmen“."></textarea>
+        <button class="btn hidden" id="btnPasteApply">Übernehmen</button>
+        <p class="hint" id="listInfo">Noch keine Liste geladen. Die erste Zeile muss die Spaltennamen enthalten.</p>
+      </div>
+
+      <div class="card" id="mappingCard" hidden>
+        <h3>Spalten zuordnen</h3>
+        <label>An (E-Mail) <select id="mapTo"></select></label>
+        <label>Anzeigename <select id="mapName"></select></label>
+        <label>CC <select id="mapCc"></select></label>
+        <label>BCC <select id="mapBcc"></select></label>
+        <label>Anhänge <select id="mapAtt"></select></label>
+        <p class="hint">Mehrere Adressen oder Dateien in einer Zelle mit ; trennen.</p>
+      </div>
+
+      <div class="card" id="filterCard" hidden>
+        <h3>Filter</h3>
+        <div id="filterRules"></div>
+        <div class="row wrap">
+          <button class="btn ghost" id="btnAddRule">+ Bedingung</button>
+          <label class="check"><input type="checkbox" id="chkDedupe" checked> Doppelte Adressen nur einmal</label>
+        </div>
+      </div>
+
+      <div class="card" id="tableCard" hidden>
+        <div class="row between">
+          <h3 id="selCount">Empfänger</h3>
+          <div class="row">
+            <button class="btn ghost small" id="btnSelAll">Alle</button>
+            <button class="btn ghost small" id="btnSelNone">Keine</button>
+          </div>
+        </div>
+        <div class="tablewrap"><table id="recTable"></table></div>
+      </div>
+    </section>
+
+    <!-- 2 Nachricht -->
+    <section id="tab-message" class="tab">
+      <div class="card" id="fromItemCard">
+        <h3>Vorlage</h3>
+        <p class="hint">Schreib die Mail direkt hier oder in einem neuen Outlook-Fenster und übernimm sie mit einem Klick, inklusive Bildern und Anhängen.</p>
+        <button class="btn" id="btnFromItem">Aus geöffneter Mail übernehmen</button>
+      </div>
+      <div class="card">
+        <label>Betreff <input type="text" id="subject" placeholder="z. B. Ihr Angebot, {{Vorname}}"></label>
+        <div class="toolbar" id="toolbar">
+          <button data-cmd="bold" title="Fett"><b>F</b></button>
+          <button data-cmd="italic" title="Kursiv"><i>K</i></button>
+          <button data-cmd="underline" title="Unterstrichen"><u>U</u></button>
+          <button data-cmd="insertUnorderedList" title="Aufzählung">•</button>
+          <button data-cmd="insertOrderedList" title="Nummerierung">1.</button>
+          <button data-cmd="createLink" title="Link">🔗</button>
+          <button data-cmd="removeFormat" title="Format entfernen">⌫</button>
+          <button id="btnSource" title="HTML-Quelltext">&lt;/&gt;</button>
+        </div>
+        <div id="editor" class="editor" contenteditable="true" spellcheck="true"></div>
+        <textarea id="source" class="editor source hidden" spellcheck="false"></textarea>
+      </div>
+      <div class="card">
+        <h3>Platzhalter</h3>
+        <p class="hint">Klick fügt ein Feld an der Cursorposition ein (Betreff oder Text).</p>
+        <div id="fieldChips" class="chips"><span class="hint">Erst eine Empfängerliste laden.</span></div>
+        <details>
+          <summary>Mehr Möglichkeiten</summary>
+          <ul class="hint">
+            <li><code>{{Vorname}}</code> Wert aus der Spalte</li>
+            <li><code>{{Vorname|Kunde}}</code> mit Ersatzwert, wenn die Zelle leer ist</li>
+            <li><code>{{#wenn Firma}}…{{/wenn}}</code> Text nur, wenn die Spalte gefüllt ist</li>
+            <li><code>{{#wenn Anrede = Herr}}Sehr geehrter{{sonst}}Sehr geehrte{{/wenn}}</code> Bedingung mit Alternative</li>
+            <li><code>{{Datum}}</code>, <code>{{Nr}}</code> heutiges Datum und laufende Nummer</li>
+          </ul>
+        </details>
+      </div>
+      <div class="card">
+        <h3>Anhänge für alle</h3>
+        <label class="btn file">Dateien hinzufügen<input type="file" id="fileCommon" multiple hidden></label>
+        <ul id="commonList" class="filelist"></ul>
+      </div>
+      <div class="card">
+        <h3>Anhänge pro Empfänger</h3>
+        <p class="hint">Wähl die Dateien oder einen ganzen Ordner. Die Spalte „Anhänge“ enthält die Dateinamen, auch mit Platzhaltern wie <code>Rechnung_{{Nummer}}.pdf</code>.</p>
+        <div class="row wrap">
+          <label class="btn file">Dateien wählen<input type="file" id="filePer" multiple hidden></label>
+          <label class="btn file">Ordner wählen<input type="file" id="folderPer" webkitdirectory multiple hidden></label>
+        </div>
+        <p class="hint" id="perInfo">Keine Dateien gewählt.</p>
+      </div>
+      <div class="row wrap">
+        <button class="btn ghost" id="btnSaveProject">Projekt speichern</button>
+        <label class="btn ghost file">Projekt laden<input type="file" id="fileProject" accept=".json" hidden></label>
+      </div>
+    </section>
+
+    <!-- 3 Optionen -->
+    <section id="tab-options" class="tab">
+      <div class="card">
+        <h3>Nachricht</h3>
+        <label>Format
+          <select id="optFormat"><option value="html">HTML</option><option value="text">Nur Text</option></select>
+        </label>
+        <label>Wichtigkeit
+          <select id="optImportance"><option value="normal">Normal</option><option value="high">Hoch</option><option value="low">Niedrig</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="optReadReceipt"> Lesebestätigung anfordern</label>
+        <label class="check"><input type="checkbox" id="optDelivery"> Übermittlungsbestätigung anfordern</label>
+        <label>CC für alle <input type="text" id="optCc" placeholder="adresse@firma.de; …"></label>
+        <label>BCC für alle <input type="text" id="optBcc"></label>
+        <label>Antwort an <input type="text" id="optReplyTo" placeholder="leer = Absender"></label>
+        <label>Senden als (Postfach mit Senden-als-Recht) <input type="text" id="optFrom" placeholder="leer = eigenes Postfach"></label>
+      </div>
+      <div class="card">
+        <h3>Versand</h3>
+        <label>Versandart
+          <select id="optMode">
+            <option value="send">Senden</option>
+            <option value="draft">Nur als Entwürfe speichern</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="optSaveSent" checked> Kopie in „Gesendete Elemente“</label>
+        <label>Pause zwischen zwei Mails (Sekunden) <input type="number" id="optDelay" min="0" step="1" value="3"></label>
+        <label class="check"><input type="checkbox" id="optSchedule"> Zu einem späteren Zeitpunkt senden</label>
+        <label id="scheduleRow" class="hidden">Start <input type="datetime-local" id="optStart"></label>
+        <p class="hint">Geplante Mails liegen im Postausgang des Servers und gehen auch raus, wenn Outlook geschlossen ist. Die Pause wird dabei auf die Versandzeiten verteilt.</p>
+        <label>Fehlt ein Anhang
+          <select id="optMissing">
+            <option value="skip">Empfänger überspringen</option>
+            <option value="send">Trotzdem ohne diesen Anhang senden</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- 4 Senden -->
+    <section id="tab-send" class="tab">
+      <div class="card">
+        <div class="row between">
+          <button class="btn ghost small" id="btnPrev">‹</button>
+          <span id="previewPos">–</span>
+          <button class="btn ghost small" id="btnNext">›</button>
+        </div>
+        <dl class="meta" id="previewMeta"></dl>
+        <div class="preview" id="previewBody"></div>
+        <ul class="filelist" id="previewAtt"></ul>
+      </div>
+      <div class="card">
+        <div id="checkResult" class="hint"></div>
+        <div class="row wrap">
+          <button class="btn" id="btnCheck">Prüfen</button>
+          <button class="btn" id="btnTest">Testmail an mich</button>
+          <button class="btn primary" id="btnSend">Serienmail starten</button>
+        </div>
+        <div id="progressBox" class="hidden">
+          <progress id="progress" value="0" max="1"></progress>
+          <div class="row between"><span id="progressText"></span>
+            <span class="row"><button class="btn small" id="btnPause">Pause</button><button class="btn small danger" id="btnStop">Abbrechen</button></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Protokoll -->
+    <section id="tab-log" class="tab">
+      <div class="card">
+        <div class="row between">
+          <h3 id="logSummary">Noch kein Versand</h3>
+          <div class="row">
+            <button class="btn small" id="btnRetry">Fehlgeschlagene erneut</button>
+            <button class="btn small ghost" id="btnExportLog">CSV</button>
+          </div>
+        </div>
+        <div class="tablewrap"><table id="logTable"></table></div>
+      </div>
+    </section>
+
+    <!-- Einstellungen -->
+    <section id="tab-settings" class="tab">
+      <div class="card">
+        <h3>Microsoft-Anmeldung</h3>
+        <p class="hint">Einmalig nötig: Die Anwendungs-ID (Client-ID) aus deiner App-Registrierung in Microsoft Entra. Die Anleitung steht in der Hilfe.</p>
+        <label>Anwendungs-ID <input type="text" id="setClientId" placeholder="00000000-0000-0000-0000-000000000000"></label>
+        <label>Mandant <input type="text" id="setTenant" placeholder="common"></label>
+        <div class="row wrap">
+          <button class="btn primary" id="btnSaveSettings">Speichern</button>
+          <button class="btn" id="btnLogin">Anmelden</button>
+        </div>
+        <p class="hint"><a href="hilfe.html" target="_blank">Hilfe und Einrichtung öffnen</a></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script src="taskpane.js"></script>
+</body>
+</html>
